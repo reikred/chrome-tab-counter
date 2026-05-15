@@ -1,3 +1,6 @@
+// rr@gemini-ai added
+let startupDebounceTimer = null;
+
 async function setStorageItem(key, value) {
 	await chrome.storage.local.set({ [key]: JSON.stringify(value) });
 }
@@ -97,8 +100,13 @@ async function getCurrentWindowTabCount() {
 	await setStorageItem('tabsWindowCurrentPinned', pinnedTabs);
 }
 
-async function updateTabTotalCount() {
-	try {
+//OLD
+//async function updateTabTotalCount() {
+//NEW
+// rr@gemini-ai added
+// 1. Rename the original heavy function
+async function executeActualCount() {
+    	try {
 		const windows = await chrome.windows.getAll({ populate: true });
 		const totalOpenTabs = windows.reduce((sum, window) => sum + window.tabs.length, 0);
 		
@@ -118,6 +126,21 @@ async function updateTabTotalCount() {
 	} catch (error) {
 		console.error('Error updating total tab count:', error);
 	}
+}
+
+// rr@gemini-ai added
+// 2. Create the new lightweight gatekeeper with the original name
+function updateTabTotalCount() {
+    if (startupDebounceTimer) {
+        clearTimeout(startupDebounceTimer);
+    }
+    
+    // Delays execution by 250ms. 
+    // During a 1,662-tab restore, this timer is cleared and reset 1,661 times,
+    // costing virtually 0% CPU. It only fires once the storm stops.
+    startupDebounceTimer = setTimeout(() => {
+        executeActualCount();
+    }, 250);
 }
 
 async function updateIconBgColorInput(color) {
